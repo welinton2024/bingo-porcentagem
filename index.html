@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Bingo da Matemática</title>
+
+<style>
+body{
+  font-family: Arial;
+  text-align:center;
+  background:#f4f6f8;
+  margin:0;
+}
+
+h1{
+  font-size:clamp(22px,4vw,42px);
+}
+
+.container{
+  padding:10px;
+}
+
+.box{
+  margin:20px auto;
+  padding:clamp(20px,4vw,50px);
+  max-width:900px;
+  background:white;
+  border-radius:15px;
+  font-size:clamp(28px,6vw,64px);
+  font-weight:900;
+  box-shadow:0 0 15px rgba(0,0,0,0.15);
+}
+
+button{
+  padding:12px 18px;
+  margin:5px;
+  border:none;
+  border-radius:8px;
+  cursor:pointer;
+  font-size:clamp(14px,2.5vw,18px);
+}
+
+#sortearBtn{background:#007BFF;color:white;}
+#resetarBtn{background:#dc3545;color:white;}
+#mostrarBtn{background:#28a745;color:white;}
+
+.sorteados{
+  margin-top:20px;
+  font-weight:bold;
+  word-wrap:break-word;
+  font-size:clamp(14px,2.5vw,18px);
+}
+</style>
+</head>
+
+<body>
+
+<h1>🎯 Bingo da Matemática</h1>
+
+<div class="container">
+
+<label>Nível:</label><br>
+
+<select id="nivel">
+  <option value="porcentagem">Porcentagem</option>
+  <option value="porcentagemHard">Porcentagem Hard</option>
+</select>
+
+<br><br>
+
+<div class="box" id="operacao">Clique em Sortear</div>
+
+<button id="sortearBtn">Sortear</button>
+<button id="resetarBtn">Resetar</button>
+<button id="mostrarBtn">Mostrar</button>
+
+<h3>Já sorteados:</h3>
+<div id="sorteados" class="sorteados"></div>
+
+</div>
+
+<script>
+
+let restantes = Array.from({length:75},(_,i)=>i+1);
+let sorteios = [];
+
+const opEl = document.getElementById("operacao");
+const sorteadosEl = document.getElementById("sorteados");
+
+// 🔊 SOM
+function falar(texto){
+
+  if(!('speechSynthesis' in window)) return;
+
+  let msg = new SpeechSynthesisUtterance(
+    texto.replace("%"," por cento ")
+         .replace("+"," mais ")
+         .replace("-"," menos ")
+         .replace("de"," de ")
+  );
+
+  msg.lang="pt-BR";
+  msg.rate=0.9;
+
+  speechSynthesis.cancel();
+  setTimeout(()=>speechSynthesis.speak(msg),100);
+}
+
+// 🔧 CALCULAR
+function calcular(expr){
+
+  let [p, resto] = expr.split("% de ");
+  p=parseFloat(p);
+
+  if(resto.includes("+")){
+    let [base, soma] = resto.split("+");
+    return (p/100)*base + parseFloat(soma);
+  }
+
+  if(resto.includes("-")){
+    let [base, sub] = resto.split("-");
+    return (p/100)*base - parseFloat(sub);
+  }
+
+  return (p/100)*parseFloat(resto);
+}
+
+// 🔧 GERAR OPERAÇÃO
+function gerarOperacao(resultado){
+
+  let nivel=document.getElementById("nivel").value;
+  let ops=[];
+
+  function add(op){
+    let valor = calcular(op);
+    if(valor === resultado && valor > 0){
+      if(!ops.includes(op)) ops.push(op);
+    }
+  }
+
+  // 🟠 PORCENTAGEM
+  if(nivel==="porcentagem"){
+
+    let pcts=[10,20,25,50];
+
+    for(let i=0;i<40;i++){
+      let p=pcts[Math.floor(Math.random()*pcts.length)];
+      let base=(resultado*100)/p;
+
+      if(Number.isInteger(base)){
+        add(`${p}% de ${base}`);
+      }
+    }
+  }
+
+  // 🔴 PORCENTAGEM HARD
+  else if(nivel==="porcentagemHard"){
+
+    let pcts=[10,20,25,50];
+
+    for(let i=0;i<120;i++){
+
+      let p=pcts[Math.floor(Math.random()*pcts.length)];
+      let base=Math.floor(Math.random()*200)+10;
+      let valor=(p/100)*base;
+
+      let extra = resultado - valor;
+
+      if(Number.isInteger(valor) && Number.isInteger(extra)){
+
+        if(extra > 0){
+          add(`${p}% de ${base} + ${extra}`);
+        }
+
+        if(extra < 0){
+          add(`${p}% de ${base} - ${Math.abs(extra)}`);
+        }
+      }
+    }
+  }
+
+  if(ops.length===0){
+    return [`${resultado}`];
+  }
+
+  return ops;
+}
+
+// 🎯 SORTEIO
+document.getElementById("sortearBtn").addEventListener("click",()=>{
+
+  if(restantes.length===0){
+    opEl.textContent="Fim do Bingo!";
+    return;
+  }
+
+  let i=Math.floor(Math.random()*restantes.length);
+  let num=restantes.splice(i,1)[0];
+
+  let ops=gerarOperacao(num);
+  let expr=ops[Math.floor(Math.random()*ops.length)];
+
+  opEl.innerHTML = expr;
+  falar(expr);
+
+  sorteios.push(expr);
+
+  sorteadosEl.innerHTML = sorteios.join(' <span style="color:#007BFF">⟡</span> ');
+});
+
+// RESET
+document.getElementById("resetarBtn").addEventListener("click",()=>{
+  restantes=Array.from({length:75},(_,i)=>i+1);
+  sorteios=[];
+  opEl.textContent="Clique em Sortear";
+  sorteadosEl.innerHTML="";
+});
+
+// MOSTRAR
+document.getElementById("mostrarBtn").addEventListener("click",()=>{
+  localStorage.setItem("bingoResultados", JSON.stringify(sorteios));
+  window.open("resultados.html","_blank");
+});
+
+</script>
+
+</body>
+</html>

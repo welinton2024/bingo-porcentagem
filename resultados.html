@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Resultados</title>
+
+<style>
+body{
+  font-family: Arial;
+  background:#f4f6f8;
+  padding:10px;
+}
+
+h1{
+  text-align:center;
+}
+
+table{
+  width:100%;
+  border-collapse:collapse;
+  background:white;
+}
+
+th,td{
+  border:1px solid #007BFF;
+  padding:10px;
+  text-align:center;
+}
+
+th{
+  background:#007BFF;
+  color:white;
+}
+
+tr:nth-child(even){
+  background:#eaf2ff;
+}
+</style>
+</head>
+
+<body>
+
+<h1>🎯 Resultados do Bingo</h1>
+
+<table>
+<tr>
+<th>Operação</th>
+<th>Resultado</th>
+</tr>
+<tbody id="tabela"></tbody>
+</table>
+
+<script>
+
+const dados = JSON.parse(localStorage.getItem("bingoResultados")) || [];
+
+function calcular(expr){
+
+  if(expr.includes("%")){
+    let [p, resto] = expr.split("% de ");
+    p=parseFloat(p);
+
+    if(resto.includes("+")){
+      let [base, soma] = resto.split("+");
+      return (p/100)*base + parseFloat(soma);
+    }
+
+    if(resto.includes("-")){
+      let [base, sub] = resto.split("-");
+      return (p/100)*base - parseFloat(sub);
+    }
+
+    return (p/100)*parseFloat(resto);
+  }
+
+  if(expr.includes("<sup>")){
+    let base = parseFloat(expr.split("<sup>")[0]);
+    let exp = parseFloat(expr.split("<sup>")[1]);
+    return Math.pow(base, exp);
+  }
+
+  if(expr.includes("√")){
+    return Math.sqrt(parseFloat(expr.replace("√","")));
+  }
+
+  return eval(expr.replace("×","*").replace("÷","/"));
+}
+
+const tabela=document.getElementById("tabela");
+
+dados.forEach(op=>{
+  let tr=document.createElement("tr");
+  tr.innerHTML=`<td>${op}</td><td><b>${calcular(op)}</b></td>`;
+  tabela.appendChild(tr);
+});
+
+</script>
+
+</body>
+</html>
